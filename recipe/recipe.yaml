@@ -1,5 +1,5 @@
 context:
-  version: "4.9.3"
+  version: "4.10.0"
 
 package:
   name: fish
@@ -7,13 +7,13 @@ package:
 
 source:
   url: https://github.com/fish-shell/fish-shell/releases/download/${{ version }}/fish-${{ version }}.tar.xz
-  sha256: 20998a25f73217ddcc19f499055fd587e9912d1ad6e7109120fbcf2871f0b98c
+  sha256: bb9e3147840f6160f0e45c495981ae78409e699df1f99df81f93f0b408482e98
   target_directory: src
   patches:
     - patches/0001-tests-test_driver.py-use-CC-for-compilation.patch
 
 build:
-  number: 1
+  number: 0
   script: build.sh
   prefix_detection:
     ignore_binary_files: true

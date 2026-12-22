@@ -15,13 +15,13 @@ extra_cmake_args=(
     -DGETTEXT_MSGFMT_EXECUTABLE="${BUILD_PREFIX}/bin/msgfmt"
     -DFISH_USE_SYSTEM_PCRE2=ON
     -DWITH_DOCS=ON
+    # fish only uses paths relative to its executable when the compiled-in
+    # sysconfdir is ${PREFIX}/etc. GNUInstallDirs maps a relative sysconfdir to
+    # /etc/opt/... whenever the prefix is under /opt, as it is on CI.
+    -DCMAKE_INSTALL_SYSCONFDIR="${PREFIX}/etc"
 )
 
 case "${target_platform}" in
-linux-ppc64le)
-    # CFLAGS -mcpu=power8 -mtune=power8 break the ppc64le build
-    export CFLAGS=$(echo $CFLAGS | sed -E 's?-mcpu=[^ ]+ ??; s?-mtune=[^ ]+ ??')
-    ;;
 osx-64 | osx-arm64)
     extra_cmake_args+=(-DMAC_CODESIGN_ID=OFF)
     ;;
