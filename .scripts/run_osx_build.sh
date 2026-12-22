@@ -48,36 +48,37 @@ else
   PIXI_SHA256="2aaded20a18add4b9eb567fb1416a280cff548ae423d3127e7a073c1ac544442"
 fi
 
-( startgroup "Provisioning base env with micromamba" ) 2> /dev/null
+( startgroup "Provisioning base env with pixi" ) 2> /dev/null
 
-MAMBA_ROOT_PREFIX="${MINIFORGE_HOME}-micromamba-$(date +%s)"
-MICROMAMBA_URL="https://github.com/conda-forge/micromamba-pixi-releases/releases/download/${MICROMAMBA_VERSION}/micromamba-osx-${arch}"
-MICROMAMBA_TMPDIR=$(mktemp -d)
-MICROMAMBA_EXE=${MICROMAMBA_TMPDIR}/micromamba
+PIXI_URL="https://github.com/conda-forge/micromamba-pixi-releases/releases/download/pixi-${PIXI_VERSION}/pixi-osx-${arch}"
+PIXI_BIN_DIR="${HOME}/.pixi/bin"
+PIXI_EXE="${PIXI_BIN_DIR}/pixi"
 
-echo "Downloading micromamba ${MICROMAMBA_VERSION}"
-curl --fail --retry 5 --retry-delay 5 --retry-all-errors -L -o "${MICROMAMBA_EXE}" "${MICROMAMBA_URL}"
-echo "${MICROMAMBA_SHA256} *${MICROMAMBA_EXE}" | shasum -a 256 -c
-chmod +x "${MICROMAMBA_EXE}"
+echo "Downloading pixi ${PIXI_VERSION}"
+mkdir -p "${PIXI_BIN_DIR}"
+curl --fail --retry 5 --retry-delay 5 --retry-all-errors -L -o "${PIXI_EXE}" "${PIXI_URL}"
+echo "${PIXI_SHA256} *${PIXI_EXE}" | shasum -a 256 -c
+chmod +x "${PIXI_EXE}"
+export PATH="${PIXI_BIN_DIR}:$PATH"
 
-echo Creating environment
-"${MICROMAMBA_EXE}" create --yes --root-prefix "${MAMBA_ROOT_PREFIX}" --prefix "${MINIFORGE_HOME}" \
-    --override-channels --channel conda-forge --strict-channel-priority \
-    pip python=3.14 rattler-build conda-forge-ci-setup=4 "conda-build>=26.3"
-echo "Moving pkgs cache from ${MAMBA_ROOT_PREFIX} to ${MINIFORGE_HOME}"
-mv "${MAMBA_ROOT_PREFIX}/pkgs" "${MINIFORGE_HOME}"
+pushd "${FEEDSTOCK_ROOT}"
+echo Installing environment
+mkdir -p "${MINIFORGE_HOME}"
+PIXI_ENV=build
+sed -i.bak "s/platforms = .*/platforms = [\"osx-${arch}\"]/" pixi.toml
+pixi install --environment "${PIXI_ENV}"
+pixi list --environment "${PIXI_ENV}"
 
-echo Cleaning up micromamba
-rm -rf "${MAMBA_ROOT_PREFIX}" "${MICROMAMBA_TMPDIR}" || :
+echo Activating environment
+eval "$(pixi shell-hook --environment "${PIXI_ENV}")"
+mv pixi.toml.bak pixi.toml
+popd
 
-( endgroup "Provisioning base env with micromamba" ) 2> /dev/null
+( endgroup "Provisioning base env with pixi" ) 2> /dev/null
 
 ( startgroup "Configuring conda" ) 2> /dev/null
 
 # Activate the base conda environment
-echo Activating environment
-source "${MINIFORGE_HOME}/etc/profile.d/conda.sh"
-conda activate base
 # Configure the solver
 export CONDA_SOLVER="libmamba"
 export CONDA_LIBMAMBA_SOLVER_NO_CHANNELS_FROM_INSTALLED=1
